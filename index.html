@@ -3,18 +3,18 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Road to the Core — Illustrated Edition</title>
+<title>The Road to the Core — 2-Player Pass &amp; Play</title>
 <style>
   :root {
     --bg: #0f1420;
     --panel: #1a2234;
     --border: #2e3b56;
     --gold: #f7c948;
+    --cyan: #38bdf8;
     --text: #e2e8f0;
     --muted: #94a3b8;
     --red: #ef4444;
     --green: #22c55e;
-    --blue: #38bdf8;
   }
   * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
   body {
@@ -24,10 +24,10 @@
   h1 { margin: 0 0 4px 0; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; font-size: 1.5rem; }
   .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
   .layout {
-    display: grid; grid-template-columns: 440px 1fr; gap: 16px;
-    max-width: 1120px; width: 100%;
+    display: grid; grid-template-columns: 430px 1fr; gap: 16px;
+    max-width: 1150px; width: 100%;
   }
-  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
   .card {
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 10px; padding: 14px;
@@ -36,48 +36,49 @@
     position: relative; width: 100%; border-radius: 8px;
     overflow: hidden; border: 2px solid var(--border); background: #0b0f19;
   }
-  .board-wrap img {
-    width: 100%; height: auto; display: block;
-  }
-  .player-token {
+  .board-wrap img { width: 100%; height: auto; display: block; }
+  .token {
     position: absolute; width: 22px; height: 22px; border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #fff7ae, #f7c948 60%, #b45309);
-    border: 2px solid #000;
-    box-shadow: 0 0 12px 4px rgba(247, 201, 72, 0.9);
-    transform: translate(-50%, -50%);
+    border: 2px solid #000; transform: translate(-50%, -50%);
     transition: top 0.45s ease, left 0.45s ease;
     pointer-events: none; z-index: 5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.68rem; font-weight: 900; color: #000;
   }
-  .stats-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  .token-p1 {
+    background: radial-gradient(circle at 30% 30%, #fff7ae, #f7c948 65%, #b45309);
+    box-shadow: 0 0 12px 4px rgba(247, 201, 72, 0.9);
   }
-  .stat-box {
-    background: #111726; border: 1px solid var(--border); border-radius: 6px;
-    padding: 8px; text-align: center;
+  .token-p2 {
+    background: radial-gradient(circle at 30% 30%, #bae6fd, #38bdf8 65%, #0369a1);
+    box-shadow: 0 0 12px 4px rgba(56, 189, 248, 0.9);
   }
-  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
-  .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--gold); }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .players-bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+  }
+  .p-card {
+    background: #111726; border: 2px solid var(--border); border-radius: 8px; padding: 9px;
+    font-size: 0.82rem;
+  }
+  .p-card.active-p1 { border-color: var(--gold); box-shadow: 0 0 10px rgba(247, 201, 72, 0.25); }
+  .p-card.active-p2 { border-color: var(--cyan); box-shadow: 0 0 10px rgba(56, 189, 248, 0.25); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
   button {
     background: #27344e; color: #fff; border: 1px solid #3f5175;
-    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
-    font-size: 0.84rem; transition: 0.15s;
+    padding: 8px 11px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    font-size: 0.82rem; transition: 0.15s;
   }
   button:hover:not(:disabled) { background: #36486b; border-color: var(--gold); }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
   button.primary { background: #b7791f; border-color: var(--gold); color: #fff; }
-  button.primary:hover:not(:disabled) { background: #d69e2e; }
   button.farm { background: #1e40af; border-color: #60a5fa; }
+  button.sabotage { background: #6b21a8; border-color: #c084fc; }
   button.danger { background: #991b1b; border-color: var(--red); }
   .log {
     background: #0b0f19; border: 1px solid var(--border); border-radius: 6px;
-    height: 210px; overflow-y: auto; padding: 10px; font-size: 0.83rem; line-height: 1.45;
+    height: 195px; overflow-y: auto; padding: 10px; font-size: 0.82rem; line-height: 1.45;
   }
   .log div { margin-bottom: 4px; border-bottom: 1px solid #161e31; padding-bottom: 3px; }
-  .badge {
-    display: inline-block; padding: 2px 6px; border-radius: 4px;
-    font-size: 0.72rem; font-weight: 700; background: #2b3854; color: var(--gold);
-  }
   .race-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .race-btn { text-align: left; padding: 10px; }
   .race-btn strong { display: block; color: var(--gold); font-size: 0.95rem; }
@@ -87,28 +88,28 @@
 <body>
 
 <h1>The Road to the Core</h1>
-<div class="sub">Single-Die Streamlined Browser Edition &bull; Farm Rings 1&ndash;2 &bull; Slay the Boss &bull; Conquer The Core</div>
+<div class="sub">2-Player Pass &amp; Play Edition &bull; Co-Op Ring 3 Boss &bull; Final 1v1 Showdown in The Core</div>
 
-<div id="setupScreen" class="card" style="max-width: 620px; width: 100%;">
-  <h2 style="margin-top:0; color:var(--gold);">Choose Your Race to Begin</h2>
-  <p style="font-size:0.86rem; color:var(--muted);">
-    Start with <strong>30 HP</strong>, <strong>Base ATK 3</strong>, <strong>2 Resources</strong>, and <strong>1 Focus Token</strong> per turn.
-    <strong>Tip:</strong> Farm Rings 1&ndash;2 to upgrade your Weapon &amp; Armor to +1/+2 before pushing into Ring 3!
+<div id="setupScreen" class="card" style="max-width: 640px; width: 100%;">
+  <h2 id="setupTitle" style="margin-top:0; color:var(--gold);">Player 1 (Gold Token): Choose Your Race</h2>
+  <p style="font-size:0.85rem; color:var(--muted);">
+    Both players start with <strong>30 HP</strong>, <strong>Base ATK 3</strong>, <strong>2 Resources</strong>, and <strong>1 Focus Token</strong> per turn.
+    Team up to defeat the Ring 3 Boss, then fight each other in <strong>Ring 5: The Core</strong>!
   </p>
   <div class="race-select">
-    <button class="race-btn" onclick="startGame('Golems')">
+    <button class="race-btn" onclick="pickRace('Golems')">
       <strong>Golems (Anti-Tower)</strong>
       <span>Passive: &minus;1 Tower DMG. Skill: Halve Tower DMG (1 Res). Ring 5: +2 DEF.</span>
     </button>
-    <button class="race-btn" onclick="startGame('Elves')">
+    <button class="race-btn" onclick="pickRace('Elves')">
       <strong>Elves (Pathfinder)</strong>
       <span>Passive: Reroll movement die 1/turn. Skill: Heal +15 HP (once per game).</span>
     </button>
-    <button class="race-btn" onclick="startGame('Orcs')">
+    <button class="race-btn" onclick="pickRace('Orcs')">
       <strong>Orcs (Brawler)</strong>
       <span>Passive: +1 extra Resource on Harder Routes. Skill: Berserk +5 ATK (take 2 DMG).</span>
     </button>
-    <button class="race-btn" onclick="startGame('Shadows')">
+    <button class="race-btn" onclick="pickRace('Shadows')">
       <strong>Shadows (Saboteur)</strong>
       <span>Passive: 50% dodge vs Mobs. Skill: +3 Backstab DMG. Redirect Tower DMG once.</span>
     </button>
@@ -118,8 +119,9 @@
 <div id="gameScreen" class="layout" style="display:none;">
   <div class="card">
     <div class="board-wrap">
-      <img src="board.png.webp" alt="The Road to the Core Board" id="boardImg">
-      <div class="player-token" id="playerToken" title="Your Hero"></div>
+      <img src="board.png.webp" alt="The Road to the Core Board">
+      <div class="token token-p1" id="tokenP1">P1</div>
+      <div class="token token-p2" id="tokenP2">P2</div>
     </div>
     <div style="margin-top:10px; font-size:0.8rem; color:var(--muted); display:flex; justify-content:space-between;">
       <span>Tower DMG: <strong style="color:var(--red);">1 / 2 / 4 / 7 / 10</strong></span>
@@ -128,42 +130,30 @@
   </div>
 
   <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <div>
-        <span class="badge" id="raceBadge">Race</span>
-        <span class="badge" id="ringBadge" style="background:#3b1d2a; color:#fca5a5;">Ring 1</span>
-        <span class="badge" id="mysticalBadge" style="display:none; background:#1e3a2f; color:#86efac;">Mystical</span>
-      </div>
-      <div style="font-size:0.82rem;">Focus Token: <strong id="focusStatus" style="color:var(--blue);">READY</strong></div>
+    <div class="players-bar">
+      <div class="p-card" id="cardP1"></div>
+      <div class="p-card" id="cardP2"></div>
     </div>
 
-    <div class="stats-grid">
-      <div class="stat-box"><div class="stat-label">HP</div><div class="stat-val" id="hpVal">30/30</div></div>
-      <div class="stat-box"><div class="stat-label">Weapon</div><div class="stat-val" id="wpnVal">+0</div></div>
-      <div class="stat-box"><div class="stat-label">Armor</div><div class="stat-val" id="armVal">+0</div></div>
-      <div class="stat-box"><div class="stat-label">Resources</div><div class="stat-val" id="resVal">2</div></div>
-    </div>
-
-    <div id="enemyPanel" style="background:#111726; border:1px solid var(--border); border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.84rem;">
-      <strong>Current Zone:</strong> <span id="zoneText">Ring 1 Outer Rim — Ready to Move or Farm</span>
-    </div>
+    <div id="turnBanner" style="background:#111726; border:1px solid var(--border); border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.85rem;"></div>
 
     <div class="btn-row">
-      <button class="farm" id="btnFarm" onclick="takeMove('farm')">Farm Current Ring (Safe Loot)</button>
+      <button class="farm" id="btnFarm" onclick="takeMove('farm')">Farm Ring (Loot)</button>
       <button class="primary" id="btnMoveSafe" onclick="takeMove('normal')">Advance Inward (Normal)</button>
-      <button class="primary" id="btnMoveHard" onclick="takeMove('hard')">Advance Inward (Harder Route)</button>
+      <button class="primary" id="btnMoveHard" onclick="takeMove('hard')">Advance (Harder Route)</button>
       <button id="btnFocus" onclick="toggleFocus()">Use Focus Token</button>
       <button id="btnReroll" style="display:none;" onclick="elfReroll()">Elf: Reroll Die</button>
     </div>
 
     <div class="btn-row">
-      <button id="btnAttack" onclick="attackEnemy()" disabled>Attack Enemy (1 Die)</button>
-      <button id="btnSkill" onclick="useRaceSkill()">Use Racial Skill</button>
+      <button id="btnAttack" onclick="attackTarget()" disabled>Attack (1 Die)</button>
+      <button id="btnSkill" onclick="useRaceSkill()">Racial Skill</button>
+      <button class="sabotage" id="btnSabotage" onclick="useSabotage()" disabled>Play Sabotage Card</button>
       <button id="btnHeal" onclick="healPlayer()">Heal +5 HP (1 Res)</button>
-      <button id="btnUpWpn" onclick="upgradeGear('wpn')">Upgrade Wpn (1 Res)</button>
-      <button id="btnUpArm" onclick="upgradeGear('arm')">Upgrade Arm (1 Res)</button>
-      <button class="danger" id="btnEndTurn" onclick="endRound()" disabled>End Turn (Towers Fire)</button>
-      <button class="primary" id="btnRestart" style="display:none;" onclick="resetToMenu()">Play Again</button>
+      <button id="btnUpWpn" onclick="upgradeGear('wpn')">+Wpn (1 Res)</button>
+      <button id="btnUpArm" onclick="upgradeGear('arm')">+Arm (1 Res)</button>
+      <button class="danger" id="btnEndTurn" onclick="endPlayerTurn()" disabled>End Player Turn</button>
+      <button class="primary" id="btnRestart" style="display:none;" onclick="resetGame()">New 2-Player Match</button>
     </div>
 
     <div class="log" id="combatLog"></div>
@@ -179,311 +169,399 @@ const MOBS = {
   3: { name: "Lvl 3 Elite Guard", hp: 14, maxHp: 14, dmg: 5 },
   4: { name: "Lvl 4 Void Stalker", hp: 18, maxHp: 18, dmg: 7 }
 };
-const BOSSES = [
-  { name: "Beast (Ring 3 Boss)", hp: 44, maxHp: 44, dmg: 8, pos: { left: "67%", top: "54%" } },
-  { name: "Dragon (Ring 3 Boss)", hp: 40, maxHp: 40, dmg: 9, pos: { left: "34%", top: "33%" } },
-  { name: "Hydra (Ring 3 Boss)", hp: 48, maxHp: 48, dmg: 8, pos: { left: "35%", top: "54%" } },
-  { name: "Golem (Ring 3 Boss)", hp: 50, maxHp: 50, dmg: 9, pos: { left: "68%", top: "33%" } }
+const SABOTAGES = [
+  { name: "Bolt (4 DMG)", desc: "Deals 4 flat damage to rival!" },
+  { name: "Curse (Stall)", desc: "Rival loses their Focus Token next turn!" },
+  { name: "Smoke (+2 Tower DMG)", desc: "Rival takes +2 extra Tower DMG this round!" }
 ];
 const MYSTICALS = ["Aegis (-3 Tower DMG)", "Scythe (+2 ATK & Heal)", "Cloak (+2 DEF)", "Totem (+2 HP on Hit)"];
 
-const RING_COORDS = {
-  1: { left: "51%", top: "7%" },
-  2: { left: "61%", top: "17%" },
-  3: { left: "51%", top: "24%" },
-  4: { left: "51%", top: "33%" },
-  5: { left: "51%", top: "43%" }
+const P1_COORDS = {
+  1: { left: "48%", top: "7%" },
+  2: { left: "58%", top: "16%" },
+  3: { left: "49%", top: "24%" },
+  4: { left: "49%", top: "33%" },
+  5: { left: "48%", top: "43%" }
+};
+const P2_COORDS = {
+  1: { left: "54%", top: "8%" },
+  2: { left: "64%", top: "18%" },
+  3: { left: "54%", top: "25%" },
+  4: { left: "54%", top: "34%" },
+  5: { left: "54%", top: "43%" }
 };
 
-let state = {};
+let p1Race = null;
+let G = {};
 
-function resetToMenu() {
+function makePlayer(id, name, race) {
+  return {
+    id, name, race, hp: 30, maxHp: 30, wpn: 0, arm: 0, res: 2,
+    ring: 1, focusAvailable: true, focusActive: false,
+    moved: false, lastMode: "normal", rerolled: false,
+    enemy: null, mystical: null, sabotage: null,
+    bulwark: false, ultimateUsed: false, extraTowerDmg: 0, cursed: false
+  };
+}
+
+function pickRace(race) {
+  if (!p1Race) {
+    p1Race = race;
+    document.getElementById("setupTitle").innerHTML = `<span style="color:var(--cyan);">Player 2 (Cyan Token): Choose Your Race</span>`;
+  } else {
+    startMatch(p1Race, race);
+    p1Race = null;
+  }
+}
+
+function resetGame() {
+  p1Race = null;
+  document.getElementById("setupTitle").innerHTML = `Player 1 (Gold Token): Choose Your Race`;
   document.getElementById("gameScreen").style.display = "none";
   document.getElementById("setupScreen").style.display = "block";
 }
 
-function startGame(race) {
-  const boss = JSON.parse(JSON.stringify(BOSSES[Math.floor(Math.random() * BOSSES.length)]));
-  state = {
-    race, hp: 30, maxHp: 30, wpn: 0, arm: 0, res: 2,
-    ring: 1, round: 1,
-    focusAvailable: true, focusActive: false,
-    movedThisTurn: false, lastMode: "normal", elfRerolled: false,
-    bossDefeated: false, boss, enemy: null,
-    mystical: null, bulwarkActive: false, ultimateUsed: false,
+function startMatch(r1, r2) {
+  G = {
+    players: [makePlayer(1, "Player 1", r1), makePlayer(2, "Player 2", r2)],
+    turnIdx: 0,
+    round: 1,
+    boss: { name: "Dragon (Ring 3 Co-Op Boss)", hp: 56, maxHp: 56, dmg: 8, pos: { left: "34%", top: "33%" } },
+    bossDefeated: false,
+    coreCountdown: 3,
+    coreTriggered: false,
     gameOver: false
   };
   document.getElementById("setupScreen").style.display = "none";
   document.getElementById("gameScreen").style.display = "grid";
   document.getElementById("combatLog").innerHTML = "";
-  log(`Entered Gate 1 as <strong>${race}</strong> with <strong>2 Resources</strong>! Farm Rings 1&ndash;2 to upgrade gear before Ring 3.`);
+  log(`<strong>2-Player Match Started!</strong> P1 (${r1}) vs P2 (${r2}). Farm Rings 1&ndash;2, team up on the Ring 3 Boss, then battle in The Core!`);
   updateUI();
 }
+
+function cur() { return G.players[G.turnIdx]; }
+function rival() { return G.players[1 - G.turnIdx]; }
+function rollDie() { return Math.floor(Math.random() * 6) + 1; }
 
 function log(msg) {
   const el = document.getElementById("combatLog");
   el.innerHTML = `<div>${msg}</div>` + el.innerHTML;
 }
 
-function rollDie() { return Math.floor(Math.random() * 6) + 1; }
-
 function toggleFocus() {
-  if (!state.focusAvailable || state.movedThisTurn) return;
-  state.focusActive = !state.focusActive;
-  log(state.focusActive ? "Focus Token primed: guaranteed clean advance inward!" : "Focus Token unprimed.");
+  const p = cur();
+  if (!p.focusAvailable || p.moved) return;
+  p.focusActive = !p.focusActive;
+  log(`<strong>${p.name}</strong> ${p.focusActive ? "primed Focus Token!" : "unprimed Focus Token."}`);
   updateUI();
 }
 
 function elfReroll() {
-  if (state.race !== "Elves" || state.elfRerolled || !state.movedThisTurn) return;
-  state.elfRerolled = true;
-  state.enemy = null;
-  state.movedThisTurn = false;
-  log("<strong>Elf Agile Passive:</strong> Rerolling movement die!");
-  takeMove(state.lastMode, true);
+  const p = cur();
+  if (p.race !== "Elves" || p.rerolled || !p.moved) return;
+  p.rerolled = true; p.enemy = null; p.moved = false;
+  log(`<strong>${p.name} (Elf Agile):</strong> Rerolling movement die!`);
+  takeMove(p.lastMode);
 }
 
-function takeMove(mode, isReroll = false) {
-  if (state.movedThisTurn || state.enemy || state.gameOver) return;
-  state.lastMode = mode;
+function takeMove(mode) {
+  const p = cur();
+  const opp = rival();
+  if (p.moved || p.enemy || G.gameOver) return;
+  p.lastMode = mode;
   const r = rollDie();
-  state.movedThisTurn = true;
-  const usedFocus = state.focusActive;
-  if (state.focusActive) { state.focusAvailable = false; state.focusActive = false; }
+  p.moved = true;
+  const usedFocus = p.focusActive;
+  if (p.focusActive) { p.focusAvailable = false; p.focusActive = false; }
 
-  log(`Rolled <strong>${r}</strong> on 1 die${r === 6 ? " (Free Movement!)" : ""}.`);
+  log(`<strong>${p.name}</strong> rolled <strong>${r}</strong>${r === 6 ? " (Free Movement!)" : ""}.`);
 
   if (mode === "farm") {
-    log(`Patrolling <strong>${RING_NAMES[state.ring]}</strong> for loot &amp; Resources.`);
-  } else if (state.ring < 3) {
+    log(`${p.name} patrols <strong>${RING_NAMES[p.ring]}</strong> for loot.`);
+  } else if (p.ring < 3) {
     if (r >= 2 || usedFocus) {
-      state.ring++;
-      log(`Advanced inward to <strong>${RING_NAMES[state.ring]}</strong>!`);
+      p.ring++;
+      log(`${p.name} advanced to <strong>${RING_NAMES[p.ring]}</strong>!`);
     } else {
-      log(`Rolled a 1 &mdash; wandered sideways in <strong>${RING_NAMES[state.ring]}</strong>.`);
+      log(`${p.name} rolled a 1 and wandered sideways in ${RING_NAMES[p.ring]}.`);
     }
-  } else if (state.ring === 3) {
-    if (!state.bossDefeated) {
-      state.enemy = state.boss;
-      log(`<strong>BOSS ARENA!</strong> You and an AI ally engage <strong>${state.boss.name}</strong> (${state.boss.hp} HP)!`);
-      updateUI();
-      return;
+  } else if (p.ring === 3) {
+    if (!G.bossDefeated) {
+      if (opp.ring < 3) {
+        log(`<strong>${p.name}</strong> reached the Ring 3 Boss Arena! Waiting for <strong>${opp.name}</strong> to join the 2-Player Boss Fight (fighting an Elite Guard meanwhile).`);
+      } else {
+        p.enemy = G.boss;
+        log(`<strong>CO-OP BOSS FIGHT!</strong> ${p.name} engages <strong>${G.boss.name}</strong> (${G.boss.hp} HP)!`);
+        updateUI();
+        return;
+      }
     } else {
-      state.ring = 4;
-      log("Quadrant unlocked! You sprinted into <strong>Ring 4: The Void</strong>!");
+      p.ring = 4;
+      log(`${p.name} passed the unlocked wall into <strong>Ring 4: The Void</strong>!`);
     }
-  } else if (state.ring === 4) {
+  } else if (p.ring === 4) {
     if (r >= 3 || usedFocus) {
-      state.ring = 5;
-      state.enemy = { name: "Core Champion (Final PvP Rival)", hp: 26, maxHp: 26, dmg: 7, isPvp: true };
-      log("<strong>YOU ENTERED RING 5: THE CORE!</strong> Final 1v1 PvP Duel begins!");
+      p.ring = 5;
+      if (!G.coreTriggered) {
+        G.coreTriggered = true;
+        log(`<strong>${p.name} ENTERED RING 5: THE CORE FIRST!</strong> 3-Round Countdown started for ${opp.name} to enter!`);
+      } else {
+        log(`<strong>${p.name} ENTERED RING 5: THE CORE!</strong> Both players are in The Core — Final 1v1 PvP Duel is live!`);
+      }
+      if (opp.ring === 5) p.enemy = opp;
       updateUI();
       return;
     } else {
-      log("Stalled in Ring 4! Survive the Void Stalker and deadly Towers!");
+      log(`${p.name} stalled in Ring 4! Survive the Void Stalker and deadly Towers!`);
     }
+  } else if (p.ring === 5 && opp.ring === 5) {
+    p.enemy = opp;
+    log(`<strong>CORE PVP DUEL!</strong> ${p.name} targets ${opp.name}!`);
+    updateUI();
+    return;
   }
 
-  if (!state.enemy && state.ring <= 4) {
-    const mob = JSON.parse(JSON.stringify(MOBS[state.ring]));
+  if (!p.enemy && p.ring <= 4) {
+    const mob = JSON.parse(JSON.stringify(MOBS[p.ring]));
     if (mode === "hard") { mob.hp += 2; mob.dmg += 1; mob.hard = true; }
-    state.enemy = mob;
-    log(`Encountered <strong>${mob.name}${mode === "hard" ? " [Harder Route]" : ""}</strong> (${mob.hp} HP, ${mob.dmg} DMG)!`);
+    p.enemy = mob;
+    log(`${p.name} encounters <strong>${mob.name}${mode === "hard" ? " [Hard]" : ""}</strong> (${mob.hp} HP, ${mob.dmg} DMG)!`);
   }
   updateUI();
 }
 
-function attackEnemy() {
-  if (!state.enemy || state.gameOver) return;
+function attackTarget() {
+  const p = cur();
+  const opp = rival();
+  if (!p.enemy || G.gameOver) return;
+  const target = p.enemy;
   const d = rollDie();
   let mod = d === 1 ? -1 : (d === 5 ? 1 : (d === 6 ? 2 : 0));
-  let atk = 3 + (state.wpn * 2) + mod;
-  if (state.mystical && state.mystical.startsWith("Scythe")) atk += 2;
-  if (state.race === "Shadows" && state.enemy.hp === state.enemy.maxHp) {
-    atk += 3; log("<strong>Shadow Backstab:</strong> +3 DMG!");
+  let atk = 3 + (p.wpn * 2) + mod;
+  if (p.mystical && p.mystical.startsWith("Scythe")) atk += 2;
+  if (p.race === "Shadows" && target.hp === target.maxHp && target !== opp) {
+    atk += 3; log(`<strong>${p.name} Backstab:</strong> +3 DMG!`);
   }
   atk = Math.max(1, atk);
 
-  state.enemy.hp -= atk;
-  log(`Combat Die: <strong>${d}</strong> &rarr; You dealt <strong>${atk} DMG</strong> to ${state.enemy.name}!`);
-
-  if (state.mystical && (state.mystical.startsWith("Totem") || state.mystical.startsWith("Scythe"))) {
-    state.hp = Math.min(state.maxHp, state.hp + 2);
-    log("<strong>Mystical Lifesteal:</strong> Healed +2 HP!");
+  if (target === opp) {
+    let def = opp.arm * 2;
+    if (opp.mystical && opp.mystical.startsWith("Cloak")) def += 2;
+    if (opp.race === "Golems" && opp.ring === 5) def += 2;
+    const pvpDmg = Math.max(1, atk - def);
+    opp.hp -= pvpDmg;
+    p.enemy = null;
+    log(`<strong>CORE PVP:</strong> ${p.name} rolled ${d} and struck <strong>${opp.name}</strong> for <strong>${pvpDmg} DMG</strong>!`);
+    if (p.mystical && (p.mystical.startsWith("Totem") || p.mystical.startsWith("Scythe"))) {
+      p.hp = Math.min(p.maxHp, p.hp + 2);
+    }
+    checkElimination();
+    updateUI();
+    return;
   }
 
-  if (state.enemy === state.boss) {
-    const allyDmg = 5 + rollDie();
-    state.enemy.hp -= allyDmg;
-    log(`Your AI Ally strikes ${state.enemy.name} for <strong>${allyDmg} DMG</strong>!`);
+  target.hp -= atk;
+  log(`${p.name} rolled <strong>${d}</strong> &rarr; dealt <strong>${atk} DMG</strong> to ${target.name}!`);
+  if (p.mystical && (p.mystical.startsWith("Totem") || p.mystical.startsWith("Scythe"))) {
+    p.hp = Math.min(p.maxHp, p.hp + 2);
   }
 
-  if (state.enemy.hp <= 0) {
-    const defeated = state.enemy;
-    state.enemy = null;
-    if (defeated === state.boss) {
-      state.bossDefeated = true;
-      state.hp = Math.min(state.maxHp, state.hp + 10);
-      state.res += 2;
-      state.mystical = MYSTICALS[Math.floor(Math.random() * MYSTICALS.length)];
-      log(`<strong>BOSS DEFEATED!</strong> Towers disabled, healed <strong>+10 HP</strong>, +2 Resources, and claimed <strong>${state.mystical}</strong>!`);
-    } else if (defeated.isPvp) {
-      state.gameOver = true;
-      log("<strong style='color:var(--gold); font-size:1.05rem;'>VICTORY! You conquered The Core and won the game!</strong>");
+  if (target.hp <= 0) {
+    p.enemy = null;
+    if (target === G.boss) {
+      G.bossDefeated = true;
+      G.players.forEach((pl, idx) => {
+        pl.hp = Math.min(pl.maxHp, pl.hp + 10);
+        pl.res += 2;
+        pl.mystical = MYSTICALS[(idx + G.round) % MYSTICALS.length];
+      });
+      log(`<strong>RING 3 BOSS SLAIN!</strong> Both players heal <strong>+10 HP</strong>, gain +2 Resources, disable Ring 3 Towers, and claim Mystical Items!`);
     } else {
-      let gain = defeated.hard ? 2 : 1;
-      if (state.race === "Orcs" && defeated.hard) gain += 1;
-      state.res += gain;
-      log(`Defeated ${defeated.name}! Gained <strong>+${gain} Resource(s)</strong>.`);
+      let gain = target.hard ? 2 : 1;
+      if (p.race === "Orcs" && target.hard) gain += 1;
+      p.res += gain;
+      let lootMsg = `Defeated ${target.name} (+${gain} Res)`;
+      if (!p.sabotage && Math.random() < 0.45) {
+        p.sabotage = SABOTAGES[Math.floor(Math.random() * SABOTAGES.length)];
+        lootMsg += ` &amp; drew Sabotage: <strong>${p.sabotage.name}</strong>!`;
+      }
+      log(`${p.name}: ${lootMsg}`);
     }
   } else {
-    let eDmg = state.enemy.dmg;
-    if (state.enemy === state.boss) eDmg = Math.ceil(eDmg / 2);
-    let def = state.arm * 2;
-    if (state.mystical && state.mystical.startsWith("Cloak")) def += 2;
-    if (state.race === "Golems" && state.ring === 5) def += 2;
-    if (state.race === "Shadows" && !state.enemy.isPvp && state.enemy !== state.boss && rollDie() <= 3) {
-      log("<strong>Shadow Stealth:</strong> Dodged Mob counter-attack!");
+    let eDmg = target === G.boss ? Math.ceil(target.dmg / 2) : target.dmg;
+    let def = p.arm * 2;
+    if (p.mystical && p.mystical.startsWith("Cloak")) def += 2;
+    if (p.race === "Shadows" && target !== G.boss && rollDie() <= 3) {
+      log(`<strong>${p.name} Stealth:</strong> Dodged Mob counter-attack!`);
     } else {
       const taken = Math.max(1, eDmg - def);
-      state.hp -= taken;
-      log(`${state.enemy.name} counter-attacks for <strong>${taken} DMG</strong>!`);
+      p.hp -= taken;
+      log(`${target.name} hits ${p.name} for <strong>${taken} DMG</strong>!`);
     }
   }
-  checkDeath();
+  checkElimination();
+  updateUI();
+}
+
+function useSabotage() {
+  const p = cur();
+  const opp = rival();
+  if (!p.sabotage || p.ring === 5 || opp.ring === 5 || G.gameOver) return;
+  const card = p.sabotage;
+  p.sabotage = null;
+  if (card.name.startsWith("Bolt")) {
+    opp.hp -= 4;
+    log(`<strong>SABOTAGE (Bolt):</strong> ${p.name} zapped ${opp.name} for <strong>4 flat DMG</strong>!`);
+  } else if (card.name.startsWith("Curse")) {
+    opp.cursed = true;
+    log(`<strong>SABOTAGE (Curse):</strong> ${opp.name} loses their Focus Token next turn!`);
+  } else {
+    opp.extraTowerDmg += 2;
+    log(`<strong>SABOTAGE (Smoke):</strong> ${opp.name}'s Towers deal +2 DMG at end of round!`);
+  }
+  checkElimination();
   updateUI();
 }
 
 function useRaceSkill() {
-  if (state.gameOver) return;
-  if (state.race === "Golems" && state.res >= 1 && !state.bulwarkActive) {
-    state.res--; state.bulwarkActive = true;
-    log("<strong>Golem Bulwark:</strong> Halved Tower damage this round!");
-  } else if (state.race === "Elves" && !state.ultimateUsed && state.ring <= 4) {
-    state.ultimateUsed = true; state.hp = Math.min(state.maxHp, state.hp + 15);
-    log("<strong>Elf Nature's Grace:</strong> Restored +15 HP!");
-  } else if (state.race === "Orcs" && state.enemy) {
-    state.hp -= 2; state.enemy.hp -= 8;
-    log("<strong>Orc Berserk:</strong> Dealt 8 heavy DMG (took 2 self-DMG)!");
-    if (state.enemy.hp <= 0) {
-      const defeated = state.enemy; state.enemy = null;
-      if (defeated === state.boss) {
-        state.bossDefeated = true; state.hp = Math.min(state.maxHp, state.hp + 10);
-        state.mystical = MYSTICALS[Math.floor(Math.random() * MYSTICALS.length)];
-        log(`<strong>BOSS DEFEATED!</strong> Claimed <strong>${state.mystical}</strong> and healed +10 HP!`);
-      } else if (defeated.isPvp) {
-        state.gameOver = true;
-        log("<strong style='color:var(--gold);'>VICTORY! You conquered The Core!</strong>");
-      } else {
-        state.res += defeated.hard ? 3 : 1;
-        log(`Defeated ${defeated.name}!`);
-      }
-    }
-  } else if (state.race === "Shadows" && !state.ultimateUsed && state.ring <= 4) {
-    state.ultimateUsed = true; state.bulwarkActive = true;
-    log("<strong>Shadow Sabotage:</strong> Redirected this round's Tower damage to a rival!");
+  const p = cur();
+  if (G.gameOver) return;
+  if (p.race === "Golems" && p.res >= 1 && !p.bulwark) {
+    p.res--; p.bulwark = true;
+    log(`<strong>${p.name} Bulwark:</strong> Halved Tower DMG this round!`);
+  } else if (p.race === "Elves" && !p.ultimateUsed && p.ring <= 4) {
+    p.ultimateUsed = true; p.hp = Math.min(p.maxHp, p.hp + 15);
+    log(`<strong>${p.name} Nature's Grace:</strong> Restored +15 HP!`);
+  } else if (p.race === "Orcs" && p.enemy && p.enemy !== rival()) {
+    p.hp -= 2; p.enemy.hp -= 8;
+    log(`<strong>${p.name} Berserk:</strong> Dealt 8 heavy DMG (took 2 self-DMG)!`);
+    if (p.enemy.hp <= 0) attackTarget();
+  } else if (p.race === "Shadows" && !p.ultimateUsed && p.ring <= 4) {
+    p.ultimateUsed = true; p.bulwark = true;
+    log(`<strong>${p.name} Shadow Sabotage:</strong> Avoided Tower DMG this round!`);
   } else {
-    log("Skill unavailable right now (needs an enemy target, 1 Resource, or already used).");
+    log("Skill unavailable right now.");
   }
-  checkDeath();
+  checkElimination();
   updateUI();
 }
 
 function healPlayer() {
-  if (state.res < 1 || state.hp >= state.maxHp || state.gameOver) return;
-  state.res--;
-  state.hp = Math.min(state.maxHp, state.hp + 5);
-  log("Spent 1 Resource to heal <strong>+5 HP</strong>.");
+  const p = cur();
+  if (p.res < 1 || p.hp >= p.maxHp || G.gameOver) return;
+  p.res--; p.hp = Math.min(p.maxHp, p.hp + 5);
+  log(`${p.name} spent 1 Resource to heal <strong>+5 HP</strong>.`);
   updateUI();
 }
 
 function upgradeGear(type) {
-  if (state.res < 1 || state.gameOver) return;
-  if (type === "wpn" && state.wpn < 3) {
-    state.res--; state.wpn++;
-    log(`Upgraded Weapon to <strong>Tier +${state.wpn} (+${state.wpn * 2} ATK)</strong>!`);
-  } else if (type === "arm" && state.arm < 3) {
-    state.res--; state.arm++;
-    log(`Upgraded Armor to <strong>Tier +${state.arm} (-${state.arm * 2} DMG)</strong>!`);
-  }
+  const p = cur();
+  if (p.res < 1 || G.gameOver) return;
+  if (type === "wpn" && p.wpn < 3) { p.res--; p.wpn++; log(`${p.name} upgraded Weapon to <strong>+${p.wpn}</strong>!`); }
+  if (type === "arm" && p.arm < 3) { p.res--; p.arm++; log(`${p.name} upgraded Armor to <strong>+${p.arm}</strong>!`); }
   updateUI();
 }
 
-function endRound() {
-  if (state.gameOver) return;
-  let tDmg = TOWER_DMG[state.ring];
-  if (state.ring === 3 && state.bossDefeated) tDmg = 0;
-  if (tDmg > 0) {
-    const armRed = Math.min(4, state.arm * 2);
-    tDmg = Math.max(1, tDmg - armRed);
-    if (state.race === "Golems") tDmg = Math.max(1, tDmg - 1);
-    if (state.mystical && state.mystical.startsWith("Aegis")) {
-      tDmg = state.ring <= 4 ? Math.max(0, tDmg - 3) : 7;
-    }
-    if (state.bulwarkActive) tDmg = state.race === "Shadows" ? 0 : Math.floor(tDmg / 2);
-    state.hp -= tDmg;
-    log(`<strong>End of Round ${state.round}:</strong> ${RING_NAMES[state.ring]} Towers fire for <strong>${tDmg} DMG</strong>!`);
+function endPlayerTurn() {
+  if (G.gameOver) return;
+  if (G.turnIdx === 0) {
+    G.turnIdx = 1;
+    log(`&mdash; Passing turn to <strong>Player 2 (${cur().race})</strong> &mdash;`);
   } else {
-    log(`<strong>End of Round ${state.round}:</strong> Quadrant Towers are disabled (0 DMG)!`);
-  }
+    G.players.forEach(pl => {
+      let tDmg = TOWER_DMG[pl.ring] + pl.extraTowerDmg;
+      if (pl.ring === 3 && G.bossDefeated) tDmg = 0;
+      if (tDmg > 0) {
+        tDmg = Math.max(1, tDmg - Math.min(4, pl.arm * 2));
+        if (pl.race === "Golems") tDmg = Math.max(1, tDmg - 1);
+        if (pl.mystical && pl.mystical.startsWith("Aegis")) tDmg = pl.ring <= 4 ? Math.max(0, tDmg - 3) : 7;
+        if (pl.bulwark) tDmg = pl.race === "Shadows" ? 0 : Math.floor(tDmg / 2);
+        pl.hp -= tDmg;
+        log(`<strong>Round ${G.round} Towers:</strong> ${pl.name} in ${RING_NAMES[pl.ring]} takes <strong>${tDmg} DMG</strong>!`);
+      }
+      pl.moved = false; pl.rerolled = false; pl.bulwark = false; pl.extraTowerDmg = 0;
+      pl.focusAvailable = !pl.cursed; pl.focusActive = false; pl.cursed = false;
+    });
 
-  state.round++;
-  state.movedThisTurn = false;
-  state.elfRerolled = false;
-  state.focusAvailable = true;
-  state.focusActive = false;
-  state.bulwarkActive = false;
-  checkDeath();
+    if (G.coreTriggered && (G.players[0].ring < 5 || G.players[1].ring < 5)) {
+      G.coreCountdown--;
+      log(`<strong style="color:var(--red);">CORE COLLAPSE TIMER: ${G.coreCountdown} round(s) left for second player to enter Ring 5!</strong>`);
+      if (G.coreCountdown <= 0 && !G.gameOver) {
+        G.gameOver = true;
+        log("<strong style='color:var(--red); font-size:1rem;'>THE CORE COLLAPSED! Fewer than 2 players entered in time — NO WINNER!</strong>");
+      }
+    }
+    G.round++;
+    G.turnIdx = 0;
+  }
+  checkElimination();
   updateUI();
 }
 
-function checkDeath() {
-  if (state.hp <= 0 && !state.gameOver) {
-    state.hp = 0;
-    state.gameOver = true;
-    log("<strong style='color:var(--red); font-size:1rem;'>ELIMINATED! Your HP dropped to 0. Click Play Again to retry!</strong>");
+function checkElimination() {
+  if (G.gameOver) return;
+  const p1Dead = G.players[0].hp <= 0;
+  const p2Dead = G.players[1].hp <= 0;
+  if (p1Dead || p2Dead) {
+    G.players[0].hp = Math.max(0, G.players[0].hp);
+    G.players[1].hp = Math.max(0, G.players[1].hp);
+    G.gameOver = true;
+    if (p1Dead && p2Dead) {
+      log("<strong style='color:var(--red); font-size:1rem;'>DOUBLE ELIMINATION! Both players fell — NO WINNER!</strong>");
+    } else {
+      const winner = p1Dead ? G.players[1] : G.players[0];
+      log(`<strong style='color:var(--gold); font-size:1.05rem;'>VICTORY! ${winner.name} (${winner.race}) is the last hero standing!</strong>`);
+    }
   }
 }
 
 function updateUI() {
-  document.getElementById("roundNum").textContent = state.round;
-  document.getElementById("raceBadge").textContent = state.race;
-  document.getElementById("ringBadge").textContent = RING_NAMES[state.ring];
-  document.getElementById("hpVal").textContent = `${state.hp}/${state.maxHp}`;
-  document.getElementById("wpnVal").textContent = `+${state.wpn} (+${state.wpn*2})`;
-  document.getElementById("armVal").textContent = `+${state.arm} (-${state.arm*2})`;
-  document.getElementById("resVal").textContent = state.res;
-  document.getElementById("focusStatus").textContent = state.focusActive ? "PRIMED" : (state.focusAvailable ? "READY" : "USED");
+  const p = cur();
+  document.getElementById("roundNum").textContent = G.round;
 
-  const token = document.getElementById("playerToken");
-  const pos = (state.enemy === state.boss && state.boss.pos) ? state.boss.pos : RING_COORDS[state.ring];
-  token.style.left = pos.left;
-  token.style.top = pos.top;
+  G.players.forEach((pl, i) => {
+    const card = document.getElementById(i === 0 ? "cardP1" : "cardP2");
+    card.className = "p-card " + (G.turnIdx === i ? (i === 0 ? "active-p1" : "active-p2") : "");
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-weight:700; color:${i === 0 ? "var(--gold)" : "var(--cyan)"};">
+        <span>${pl.name} (${pl.race})</span>
+        <span>${RING_NAMES[pl.ring].split(":")[0]}</span>
+      </div>
+      <div style="margin-top:4px;">HP: <strong>${pl.hp}/30</strong> | Wpn: <strong>+${pl.wpn}</strong> | Arm: <strong>+${pl.arm}</strong> | Res: <strong>${pl.res}</strong></div>
+      <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
+        Focus: ${pl.focusActive ? "PRIMED" : (pl.focusAvailable ? "Ready" : "Used")}
+        ${pl.sabotage ? ` | Sabotage: <span style="color:#c084fc;">${pl.sabotage.name}</span>` : ""}
+        ${pl.mystical ? ` | <span style="color:#86efac;">${pl.mystical}</span>` : ""}
+      </div>
+    `;
+  });
 
-  const mb = document.getElementById("mysticalBadge");
-  if (state.mystical) {
-    mb.style.display = "inline-block";
-    mb.textContent = state.mystical;
-  } else {
-    mb.style.display = "none";
-  }
+  const t1 = document.getElementById("tokenP1");
+  const pos1 = (G.players[0].enemy === G.boss) ? G.boss.pos : P1_COORDS[G.players[0].ring];
+  t1.style.left = pos1.left; t1.style.top = pos1.top;
 
-  document.getElementById("zoneText").textContent = state.enemy
-    ? `${state.enemy.name} — HP: ${state.enemy.hp}/${state.enemy.maxHp} | DMG: ${state.enemy.dmg}`
-    : `${RING_NAMES[state.ring]} — Clear (Upgrade, Heal, or End Turn)`;
+  const t2 = document.getElementById("tokenP2");
+  const pos2 = (G.players[1].enemy === G.boss) ? { left: "38%", top: "34%" } : P2_COORDS[G.players[1].ring];
+  t2.style.left = pos2.left; t2.style.top = pos2.top;
 
-  const canAct = !state.movedThisTurn && !state.enemy && !state.gameOver;
-  document.getElementById("btnFarm").disabled = !canAct || state.ring >= 4;
+  document.getElementById("turnBanner").innerHTML = G.gameOver
+    ? `<strong>Match Over!</strong> Click "New 2-Player Match" to play again.`
+    : `<strong>Active Turn: ${p.name} (${p.race})</strong> &mdash; ` +
+      (p.enemy ? `Fighting <strong>${p.enemy.name}</strong> (${p.enemy.hp} HP)` : `${RING_NAMES[p.ring]} (Move, Farm, Upgrade, or End Turn)`);
+
+  const canAct = !p.moved && !p.enemy && !G.gameOver;
+  document.getElementById("btnFarm").disabled = !canAct || p.ring >= 4;
   document.getElementById("btnMoveSafe").disabled = !canAct;
-  document.getElementById("btnMoveHard").disabled = !canAct || state.ring >= 3;
-  document.getElementById("btnFocus").disabled = !state.focusAvailable || !canAct;
-  document.getElementById("btnReroll").style.display = (state.race === "Elves" && state.movedThisTurn && !state.elfRerolled && !state.gameOver) ? "inline-block" : "none";
-  document.getElementById("btnAttack").disabled = !state.enemy || state.gameOver;
-  document.getElementById("btnHeal").disabled = state.res < 1 || state.hp >= state.maxHp || state.gameOver;
-  document.getElementById("btnUpWpn").disabled = state.res < 1 || state.wpn >= 3 || state.gameOver;
-  document.getElementById("btnUpArm").disabled = state.res < 1 || state.arm >= 3 || state.gameOver;
-  document.getElementById("btnEndTurn").disabled = !state.movedThisTurn || !!state.enemy || state.gameOver;
-  document.getElementById("btnRestart").style.display = state.gameOver ? "inline-block" : "none";
+  document.getElementById("btnMoveHard").disabled = !canAct || p.ring >= 3;
+  document.getElementById("btnFocus").disabled = !p.focusAvailable || !canAct;
+  document.getElementById("btnReroll").style.display = (p.race === "Elves" && p.moved && !p.rerolled && !G.gameOver) ? "inline-block" : "none";
+  document.getElementById("btnAttack").disabled = !p.enemy || G.gameOver;
+  document.getElementById("btnSabotage").disabled = !p.sabotage || p.ring === 5 || rival().ring === 5 || G.gameOver;
+  document.getElementById("btnHeal").disabled = p.res < 1 || p.hp >= p.maxHp || G.gameOver;
+  document.getElementById("btnUpWpn").disabled = p.res < 1 || p.wpn >= 3 || G.gameOver;
+  document.getElementById("btnUpArm").disabled = p.res < 1 || p.arm >= 3 || G.gameOver;
+  document.getElementById("btnEndTurn").disabled = !p.moved || !!p.enemy || G.gameOver;
+  document.getElementById("btnRestart").style.display = G.gameOver ? "inline-block" : "none";
 }
 </script>
 </body>
