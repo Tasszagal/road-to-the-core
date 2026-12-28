@@ -63,7 +63,22 @@
   .p-card.active-p1 { border-color: var(--gold); box-shadow: 0 0 10px rgba(247, 201, 72, 0.25); }
   .p-card.active-p2 { border-color: var(--cyan); box-shadow: 0 0 10px rgba(56, 189, 248, 0.25); }
 
-  /* Creature Encounter Box (Flash-style battle card) */
+  /* Persistent Boss Life Bar */
+  .boss-banner {
+    background: linear-gradient(90deg, #2a0e14, #161b29);
+    border: 1px solid #991b1b; border-radius: 8px; padding: 8px 10px;
+    margin-bottom: 10px; font-size: 0.82rem;
+  }
+  .boss-bar-bg {
+    width: 100%; height: 11px; background: #090d16; border-radius: 6px;
+    overflow: hidden; border: 1px solid #451a1a; margin-top: 5px;
+  }
+  .boss-bar-fill {
+    height: 100%; background: linear-gradient(90deg, #b91c1c, #f59e0b);
+    transition: width 0.3s ease;
+  }
+
+  /* Creature Encounter Box */
   .creature-box {
     display: none; align-items: center; gap: 12px;
     background: linear-gradient(135deg, #1e1326, #111726);
@@ -104,7 +119,7 @@
   button.danger { background: #991b1b; border-color: var(--red); }
   .log {
     background: #0b0f19; border: 1px solid var(--border); border-radius: 6px;
-    height: 170px; overflow-y: auto; padding: 10px; font-size: 0.82rem; line-height: 1.45;
+    height: 165px; overflow-y: auto; padding: 10px; font-size: 0.82rem; line-height: 1.45;
   }
   .log div { margin-bottom: 4px; border-bottom: 1px solid #161e31; padding-bottom: 3px; }
   .race-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
@@ -121,13 +136,13 @@
 <div id="setupScreen" class="card" style="max-width: 640px; width: 100%;">
   <h2 id="setupTitle" style="margin-top:0; color:var(--gold);">Player 1 (Gold Token): Choose Your Race</h2>
   <p style="font-size:0.85rem; color:var(--muted);">
-    Both players start with <strong>30 HP</strong>, <strong>Base ATK 3</strong>, <strong>2 Resources</strong>, and <strong>1 Focus Token</strong> per turn.
+    Both players start with <strong>30 HP</strong>, <strong>Attack 3</strong>, <strong>Defense 0</strong>, <strong>2 Resources</strong>, and <strong>1 Focus Token</strong> per turn.
     Battle ring creatures, team up against the Ring 3 Dragon Boss, and fight each other in <strong>Ring 5: The Core</strong>!
   </p>
   <div class="race-select">
     <button class="race-btn" onclick="pickRace('Golems')">
       <strong>Golems (Anti-Tower)</strong>
-      <span>Passive: &minus;1 Tower DMG. Skill: Halve Tower DMG (1 Res). Ring 5: +2 DEF.</span>
+      <span>Passive: &minus;1 Tower DMG. Skill: Halve Tower DMG (1 Res). Ring 5: +2 Defense.</span>
     </button>
     <button class="race-btn" onclick="pickRace('Elves')">
       <strong>Elves (Pathfinder)</strong>
@@ -135,11 +150,11 @@
     </button>
     <button class="race-btn" onclick="pickRace('Orcs')">
       <strong>Orcs (Brawler)</strong>
-      <span>Passive: +1 extra Resource on Harder Routes. Skill: Berserk +5 ATK (take 2 DMG).</span>
+      <span>Passive: +1 extra Resource on Harder Routes. Skill: Berserk +5 Attack (take 2 DMG).</span>
     </button>
     <button class="race-btn" onclick="pickRace('Shadows')">
       <strong>Shadows (Saboteur)</strong>
-      <span>Passive: 50% dodge vs Mobs. Skill: +3 Backstab DMG. Redirect Tower DMG once.</span>
+      <span>Passive: 50% dodge vs Mobs. Skill: +3 Backstab Attack. Redirect Tower DMG once.</span>
     </button>
   </div>
 </div>
@@ -163,9 +178,18 @@
       <div class="p-card" id="cardP2"></div>
     </div>
 
+    <!-- Persistent Ring 3 Boss Life Bar -->
+    <div class="boss-banner">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong id="bossTitle" style="color:#fca5a5;">Ring 3 Boss: Inferno Dragon (2-Player Co-Op)</strong>
+        <span id="bossHpText" style="color:var(--gold); font-weight:700;">56 / 56 HP</span>
+      </div>
+      <div class="boss-bar-bg"><div class="boss-bar-fill" id="bossHpFill" style="width:100%;"></div></div>
+    </div>
+
     <div id="turnBanner" style="background:#111726; border:1px solid var(--border); border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.85rem;"></div>
 
-    <!-- Visual Creature Encounter Card -->
+    <!-- Active Creature Encounter Card -->
     <div class="creature-box" id="creatureBox">
       <div class="creature-avatar" id="creatureArt"></div>
       <div style="flex:1;">
@@ -191,8 +215,8 @@
       <button id="btnSkill" onclick="useRaceSkill()">Racial Skill</button>
       <button class="sabotage" id="btnSabotage" onclick="useSabotage()" disabled>Play Sabotage Card</button>
       <button id="btnHeal" onclick="healPlayer()">Heal +5 HP (1 Res)</button>
-      <button id="btnUpWpn" onclick="upgradeGear('wpn')">+Wpn (1 Res)</button>
-      <button id="btnUpArm" onclick="upgradeGear('arm')">+Arm (1 Res)</button>
+      <button id="btnUpWpn" onclick="upgradeGear('wpn')">+Attack (1 Res)</button>
+      <button id="btnUpArm" onclick="upgradeGear('arm')">+Defense (1 Res)</button>
       <button class="danger" id="btnEndTurn" onclick="endPlayerTurn()" disabled>End Player Turn</button>
       <button class="primary" id="btnRestart" style="display:none;" onclick="resetGame()">New 2-Player Match</button>
     </div>
@@ -202,7 +226,6 @@
 </div>
 
 <script>
-// Built-in Flash-style WebAudio sound effects (no external mp3s needed)
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playTone(freq, type, duration) {
   try {
@@ -216,7 +239,6 @@ function playTone(freq, type, duration) {
   } catch (e) {}
 }
 
-// Custom SVG Creature Art (Replace any svg string with <img src="your-monster.png" style="width:100%"> anytime!)
 const CREATURE_ART = {
   scout: `<svg viewBox="0 0 64 64" width="58" height="58"><circle cx="32" cy="34" r="18" fill="#15803d"/><polygon points="16,24 8,10 24,18" fill="#166534"/><polygon points="48,24 56,10 40,18" fill="#166534"/><circle cx="25" cy="30" r="3.5" fill="#facc15"/><circle cx="39" cy="30" r="3.5" fill="#facc15"/><path d="M24 42 Q32 47 40 42" stroke="#052e16" stroke-width="3" fill="none"/></svg>`,
   sentinel: `<svg viewBox="0 0 64 64" width="58" height="58"><rect x="16" y="14" width="32" height="38" rx="6" fill="#475569" stroke="#94a3b8" stroke-width="2"/><polygon points="22,26 30,29 22,31" fill="#38bdf8"/><polygon points="42,26 34,29 42,31" fill="#38bdf8"/><rect x="24" y="38" width="16" height="4" fill="#0f172a"/></svg>`,
@@ -229,7 +251,7 @@ const CREATURE_ART = {
 const TOWER_DMG = [0, 1, 2, 4, 7, 10];
 const RING_NAMES = ["", "Ring 1: Outer Rim", "Ring 2: The Thicket", "Ring 3: The Wall", "Ring 4: The Void", "Ring 5: The Core"];
 const MOBS = {
-  1: { name: "Lvl 1 Forest Scout", hp: 6, maxHp: 6, dmg: 2, art: "scout", trait: "Agile goblin scout guarding Ring 1 paths." },
+  1: { name: "Lvl 1 Forest Scout", hp: 6, maxHp: 6, dmg: 2, art: "scout", trait: "Agile forest scout guarding Ring 1 paths." },
   2: { name: "Lvl 2 Stone Sentinel", hp: 10, maxHp: 10, dmg: 3, art: "sentinel", trait: "Ancient rune construct empowering Ring 2 Towers." },
   3: { name: "Lvl 3 Elite Guard", hp: 14, maxHp: 14, dmg: 5, art: "guard", trait: "Heavy armored warden patrolling The Wall." },
   4: { name: "Lvl 4 Void Stalker", hp: 18, maxHp: 18, dmg: 7, art: "stalker", trait: "Shadow beast trying to stall runners in Ring 4." }
@@ -239,7 +261,7 @@ const SABOTAGES = [
   { name: "Curse (Stall)", desc: "Rival loses their Focus Token next turn!" },
   { name: "Smoke (+2 Tower DMG)", desc: "Rival takes +2 extra Tower DMG this round!" }
 ];
-const MYSTICALS = ["Aegis (-3 Tower DMG)", "Scythe (+2 ATK & Heal)", "Cloak (+2 DEF)", "Totem (+2 HP on Hit)"];
+const MYSTICALS = ["Aegis (-3 Tower DMG)", "Scythe (+2 Attack & Heal)", "Cloak (+2 Defense)", "Totem (+2 HP on Hit)"];
 
 const P1_COORDS = {
   1: { left: "48%", top: "7%" },
@@ -261,12 +283,25 @@ let G = {};
 
 function makePlayer(id, name, race) {
   return {
-    id, name, race, hp: 30, maxHp: 30, wpn: 0, arm: 0, res: 2,
+    id, name, race, hp: 30, maxHp: 30, atkTier: 0, defTier: 0, res: 2,
     ring: 1, focusAvailable: true, focusActive: false,
     moved: false, lastMode: "normal", rerolled: false,
     enemy: null, mystical: null, sabotage: null,
     bulwark: false, ultimateUsed: false, extraTowerDmg: 0, cursed: false
   };
+}
+
+function getTotalAttack(pl) {
+  let total = 3 + (pl.atkTier * 2);
+  if (pl.mystical && pl.mystical.startsWith("Scythe")) total += 2;
+  return total;
+}
+
+function getTotalDefense(pl) {
+  let total = pl.defTier * 2;
+  if (pl.mystical && pl.mystical.startsWith("Cloak")) total += 2;
+  if (pl.race === "Golems" && pl.ring === 5) total += 2;
+  return total;
 }
 
 function pickRace(race) {
@@ -381,7 +416,7 @@ function takeMove(mode) {
         log(`<strong>${p.name} ENTERED RING 5: THE CORE!</strong> Final 1v1 PvP Duel is live!`);
       }
       if (opp.ring === 5) {
-        p.enemy = { name: opp.name + " (" + opp.race + ")", hp: opp.hp, maxHp: 30, dmg: 3 + opp.wpn * 2, art: "pvp", trait: "Final Core PvP Opponent!", isRival: true };
+        p.enemy = { name: opp.name + " (" + opp.race + ")", hp: opp.hp, maxHp: 30, dmg: getTotalAttack(opp), art: "pvp", trait: "Final Core PvP Opponent!", isRival: true };
       }
       updateUI();
       return;
@@ -389,7 +424,7 @@ function takeMove(mode) {
       log(`${p.name} stalled in Ring 4! Survive the Void Stalker and deadly Towers!`);
     }
   } else if (p.ring === 5 && opp.ring === 5) {
-    p.enemy = { name: opp.name + " (" + opp.race + ")", hp: opp.hp, maxHp: 30, dmg: 3 + opp.wpn * 2, art: "pvp", trait: "Final Core PvP Opponent!", isRival: true };
+    p.enemy = { name: opp.name + " (" + opp.race + ")", hp: opp.hp, maxHp: 30, dmg: getTotalAttack(opp), art: "pvp", trait: "Final Core PvP Opponent!", isRival: true };
     log(`<strong>CORE PVP DUEL!</strong> ${p.name} targets ${opp.name}!`);
     updateUI();
     return;
@@ -399,7 +434,7 @@ function takeMove(mode) {
     const mob = JSON.parse(JSON.stringify(MOBS[p.ring]));
     if (mode === "hard") { mob.name += " [Elite]"; mob.hp += 2; mob.dmg += 1; mob.hard = true; }
     p.enemy = mob;
-    log(`${p.name} encounters <strong>${mob.name}</strong> (${mob.hp} HP, ${mob.dmg} DMG)!`);
+    log(`${p.name} encounters <strong>${mob.name}</strong> (${mob.hp} HP, ${mob.dmg} ATK)!`);
   }
   updateUI();
 }
@@ -418,19 +453,16 @@ function attackTarget() {
   const target = p.enemy;
   const d = rollDie();
   let mod = d === 1 ? -1 : (d === 5 ? 1 : (d === 6 ? 2 : 0));
-  let atk = 3 + (p.wpn * 2) + mod;
-  if (p.mystical && p.mystical.startsWith("Scythe")) atk += 2;
+  let atk = getTotalAttack(p) + mod;
   if (p.race === "Shadows" && target.hp === target.maxHp && !target.isRival) {
-    atk += 3; log(`<strong>${p.name} Backstab:</strong> +3 DMG!`);
+    atk += 3; log(`<strong>${p.name} Backstab:</strong> +3 Attack!`);
   }
   atk = Math.max(1, atk);
   playTone(180, "sawtooth", 0.16);
   triggerShake();
 
   if (target.isRival) {
-    let def = opp.arm * 2;
-    if (opp.mystical && opp.mystical.startsWith("Cloak")) def += 2;
-    if (opp.race === "Golems" && opp.ring === 5) def += 2;
+    const def = getTotalDefense(opp);
     const pvpDmg = Math.max(1, atk - def);
     opp.hp -= pvpDmg;
     p.enemy = null;
@@ -450,6 +482,7 @@ function attackTarget() {
   }
 
   if (target.hp <= 0) {
+    target.hp = 0;
     p.enemy = null;
     playTone(740, "triangle", 0.25);
     if (target === G.boss) {
@@ -473,8 +506,7 @@ function attackTarget() {
     }
   } else {
     let eDmg = target === G.boss ? Math.ceil(target.dmg / 2) : target.dmg;
-    let def = p.arm * 2;
-    if (p.mystical && p.mystical.startsWith("Cloak")) def += 2;
+    const def = getTotalDefense(p);
     if (p.race === "Shadows" && target !== G.boss && rollDie() <= 3) {
       log(`<strong>${p.name} Stealth:</strong> Dodged creature counter-attack!`);
     } else {
@@ -544,8 +576,14 @@ function upgradeGear(type) {
   const p = cur();
   if (p.res < 1 || G.gameOver) return;
   playTone(680, "triangle", 0.14);
-  if (type === "wpn" && p.wpn < 3) { p.res--; p.wpn++; log(`${p.name} upgraded Weapon to <strong>+${p.wpn}</strong>!`); }
-  if (type === "arm" && p.arm < 3) { p.res--; p.arm++; log(`${p.name} upgraded Armor to <strong>+${p.arm}</strong>!`); }
+  if (type === "wpn" && p.atkTier < 3) {
+    p.res--; p.atkTier++;
+    log(`${p.name} upgraded <strong>Attack</strong> to <strong>${getTotalAttack(p)}</strong> (Tier +${p.atkTier})!`);
+  }
+  if (type === "arm" && p.defTier < 3) {
+    p.res--; p.defTier++;
+    log(`${p.name} upgraded <strong>Defense</strong> to <strong>${getTotalDefense(p)}</strong> (Tier +${p.defTier})!`);
+  }
   updateUI();
 }
 
@@ -560,7 +598,7 @@ function endPlayerTurn() {
       let tDmg = TOWER_DMG[pl.ring] + pl.extraTowerDmg;
       if (pl.ring === 3 && G.bossDefeated) tDmg = 0;
       if (tDmg > 0) {
-        tDmg = Math.max(1, tDmg - Math.min(4, pl.arm * 2));
+        tDmg = Math.max(1, tDmg - Math.min(4, pl.defTier * 2));
         if (pl.race === "Golems") tDmg = Math.max(1, tDmg - 1);
         if (pl.mystical && pl.mystical.startsWith("Aegis")) tDmg = pl.ring <= 4 ? Math.max(0, tDmg - 3) : 7;
         if (pl.bulwark) tDmg = pl.race === "Shadows" ? 0 : Math.floor(tDmg / 2);
@@ -615,7 +653,7 @@ function updateUI() {
         <span>${pl.name} (${pl.race})</span>
         <span>${RING_NAMES[pl.ring].split(":")[0]}</span>
       </div>
-      <div style="margin-top:4px;">HP: <strong>${pl.hp}/30</strong> | Wpn: <strong>+${pl.wpn}</strong> | Arm: <strong>+${pl.arm}</strong> | Res: <strong>${pl.res}</strong></div>
+      <div style="margin-top:4px;">HP: <strong>${pl.hp}/30</strong> | Attack: <strong>${getTotalAttack(pl)}</strong> | Defense: <strong>${getTotalDefense(pl)}</strong> | Res: <strong>${pl.res}</strong></div>
       <div style="font-size:0.75rem; color:var(--muted); margin-top:2px;">
         Focus: ${pl.focusActive ? "PRIMED" : (pl.focusAvailable ? "Ready" : "Used")}
         ${pl.sabotage ? ` | Sabotage: <span style="color:#c084fc;">${pl.sabotage.name}</span>` : ""}
@@ -623,6 +661,14 @@ function updateUI() {
       </div>
     `;
   });
+
+  // Update Persistent Boss Life Bar
+  const bossPct = Math.max(0, Math.min(100, (G.boss.hp / G.boss.maxHp) * 100));
+  document.getElementById("bossTitle").textContent = G.bossDefeated
+    ? "Ring 3 Boss: Inferno Dragon — DEFEATED (Ring 3 Towers Off)"
+    : "Ring 3 Boss: Inferno Dragon (2-Player Co-Op)";
+  document.getElementById("bossHpText").textContent = `${Math.max(0, G.boss.hp)} / ${G.boss.maxHp} HP`;
+  document.getElementById("bossHpFill").style.width = bossPct + "%";
 
   const t1 = document.getElementById("tokenP1");
   const pos1 = (G.players[0].enemy === G.boss) ? G.boss.pos : P1_COORDS[G.players[0].ring];
@@ -637,7 +683,7 @@ function updateUI() {
     cBox.style.display = "flex";
     document.getElementById("creatureArt").innerHTML = CREATURE_ART[p.enemy.art] || CREATURE_ART.scout;
     document.getElementById("creatureName").textContent = p.enemy.name;
-    document.getElementById("creatureStats").textContent = `HP: ${Math.max(0, p.enemy.hp)}/${p.enemy.maxHp} | DMG: ${p.enemy.dmg}`;
+    document.getElementById("creatureStats").textContent = `HP: ${Math.max(0, p.enemy.hp)}/${p.enemy.maxHp} | Attack: ${p.enemy.dmg}`;
     document.getElementById("creatureTrait").textContent = p.enemy.trait || "";
     const pct = Math.max(0, Math.min(100, (p.enemy.hp / p.enemy.maxHp) * 100));
     document.getElementById("creatureHpBar").style.width = pct + "%";
@@ -659,8 +705,8 @@ function updateUI() {
   document.getElementById("btnAttack").disabled = !p.enemy || G.gameOver;
   document.getElementById("btnSabotage").disabled = !p.sabotage || p.ring === 5 || rival().ring === 5 || G.gameOver;
   document.getElementById("btnHeal").disabled = p.res < 1 || p.hp >= p.maxHp || G.gameOver;
-  document.getElementById("btnUpWpn").disabled = p.res < 1 || p.wpn >= 3 || G.gameOver;
-  document.getElementById("btnUpArm").disabled = p.res < 1 || p.arm >= 3 || G.gameOver;
+  document.getElementById("btnUpWpn").disabled = p.res < 1 || p.atkTier >= 3 || G.gameOver;
+  document.getElementById("btnUpArm").disabled = p.res < 1 || p.defTier >= 3 || G.gameOver;
   document.getElementById("btnEndTurn").disabled = !p.moved || !!p.enemy || G.gameOver;
   document.getElementById("btnRestart").style.display = G.gameOver ? "inline-block" : "none";
 }
