@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Road to the Core — Balanced Browser Edition</title>
+<title>The Road to the Core — Illustrated Edition</title>
 <style>
   :root {
     --bg: #0f1420;
@@ -24,17 +24,29 @@
   h1 { margin: 0 0 4px 0; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; font-size: 1.5rem; }
   .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
   .layout {
-    display: grid; grid-template-columns: 360px 1fr; gap: 16px;
-    max-width: 1050px; width: 100%;
+    display: grid; grid-template-columns: 440px 1fr; gap: 16px;
+    max-width: 1120px; width: 100%;
   }
-  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } }
   .card {
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 10px; padding: 14px;
   }
-  canvas {
-    width: 100%; height: auto; background: #0b0f19;
-    border-radius: 8px; border: 2px solid var(--border); display: block;
+  .board-wrap {
+    position: relative; width: 100%; border-radius: 8px;
+    overflow: hidden; border: 2px solid var(--border); background: #0b0f19;
+  }
+  .board-wrap img {
+    width: 100%; height: auto; display: block;
+  }
+  .player-token {
+    position: absolute; width: 22px; height: 22px; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff7ae, #f7c948 60%, #b45309);
+    border: 2px solid #000;
+    box-shadow: 0 0 12px 4px rgba(247, 201, 72, 0.9);
+    transform: translate(-50%, -50%);
+    transition: top 0.45s ease, left 0.45s ease;
+    pointer-events: none; z-index: 5;
   }
   .stats-grid {
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
@@ -59,7 +71,7 @@
   button.danger { background: #991b1b; border-color: var(--red); }
   .log {
     background: #0b0f19; border: 1px solid var(--border); border-radius: 6px;
-    height: 200px; overflow-y: auto; padding: 10px; font-size: 0.83rem; line-height: 1.45;
+    height: 210px; overflow-y: auto; padding: 10px; font-size: 0.83rem; line-height: 1.45;
   }
   .log div { margin-bottom: 4px; border-bottom: 1px solid #161e31; padding-bottom: 3px; }
   .badge {
@@ -105,7 +117,10 @@
 
 <div id="gameScreen" class="layout" style="display:none;">
   <div class="card">
-    <canvas id="board" width="360" height="360"></canvas>
+    <div class="board-wrap">
+      <img src="board.png.webp" alt="The Road to the Core Board" id="boardImg">
+      <div class="player-token" id="playerToken" title="Your Hero"></div>
+    </div>
     <div style="margin-top:10px; font-size:0.8rem; color:var(--muted); display:flex; justify-content:space-between;">
       <span>Tower DMG: <strong style="color:var(--red);">1 / 2 / 4 / 7 / 10</strong></span>
       <span>Round: <strong id="roundNum" style="color:var(--gold);">1</strong></span>
@@ -165,12 +180,20 @@ const MOBS = {
   4: { name: "Lvl 4 Void Stalker", hp: 18, maxHp: 18, dmg: 7 }
 };
 const BOSSES = [
-  { name: "Beast (Ring 3 Boss)", hp: 44, maxHp: 44, dmg: 8 },
-  { name: "Dragon (Ring 3 Boss)", hp: 40, maxHp: 40, dmg: 9 },
-  { name: "Hydra (Ring 3 Boss)", hp: 48, maxHp: 48, dmg: 8 },
-  { name: "Colossus (Ring 3 Boss)", hp: 50, maxHp: 50, dmg: 9 }
+  { name: "Beast (Ring 3 Boss)", hp: 44, maxHp: 44, dmg: 8, pos: { left: "67%", top: "54%" } },
+  { name: "Dragon (Ring 3 Boss)", hp: 40, maxHp: 40, dmg: 9, pos: { left: "34%", top: "33%" } },
+  { name: "Hydra (Ring 3 Boss)", hp: 48, maxHp: 48, dmg: 8, pos: { left: "35%", top: "54%" } },
+  { name: "Golem (Ring 3 Boss)", hp: 50, maxHp: 50, dmg: 9, pos: { left: "68%", top: "33%" } }
 ];
 const MYSTICALS = ["Aegis (-3 Tower DMG)", "Scythe (+2 ATK & Heal)", "Cloak (+2 DEF)", "Totem (+2 HP on Hit)"];
+
+const RING_COORDS = {
+  1: { left: "51%", top: "7%" },
+  2: { left: "61%", top: "17%" },
+  3: { left: "51%", top: "24%" },
+  4: { left: "51%", top: "33%" },
+  5: { left: "51%", top: "43%" }
+};
 
 let state = {};
 
@@ -193,7 +216,7 @@ function startGame(race) {
   document.getElementById("setupScreen").style.display = "none";
   document.getElementById("gameScreen").style.display = "grid";
   document.getElementById("combatLog").innerHTML = "";
-  log(`Entered Gate 1 as <strong>${race}</strong> with <strong>2 Resources</strong>! Upgrade your gear in Rings 1&ndash;2 before tackling Ring 3.`);
+  log(`Entered Gate 1 as <strong>${race}</strong> with <strong>2 Resources</strong>! Farm Rings 1&ndash;2 to upgrade gear before Ring 3.`);
   updateUI();
 }
 
@@ -237,7 +260,7 @@ function takeMove(mode, isReroll = false) {
       state.ring++;
       log(`Advanced inward to <strong>${RING_NAMES[state.ring]}</strong>!`);
     } else {
-      log(`Rolled a 1 — wandered sideways in <strong>${RING_NAMES[state.ring]}</strong>.`);
+      log(`Rolled a 1 &mdash; wandered sideways in <strong>${RING_NAMES[state.ring]}</strong>.`);
     }
   } else if (state.ring === 3) {
     if (!state.bossDefeated) {
@@ -432,6 +455,11 @@ function updateUI() {
   document.getElementById("resVal").textContent = state.res;
   document.getElementById("focusStatus").textContent = state.focusActive ? "PRIMED" : (state.focusAvailable ? "READY" : "USED");
 
+  const token = document.getElementById("playerToken");
+  const pos = (state.enemy === state.boss && state.boss.pos) ? state.boss.pos : RING_COORDS[state.ring];
+  token.style.left = pos.left;
+  token.style.top = pos.top;
+
   const mb = document.getElementById("mysticalBadge");
   if (state.mystical) {
     mb.style.display = "inline-block";
@@ -456,55 +484,6 @@ function updateUI() {
   document.getElementById("btnUpArm").disabled = state.res < 1 || state.arm >= 3 || state.gameOver;
   document.getElementById("btnEndTurn").disabled = !state.movedThisTurn || !!state.enemy || state.gameOver;
   document.getElementById("btnRestart").style.display = state.gameOver ? "inline-block" : "none";
-
-  drawBoard();
-}
-
-function drawBoard() {
-  const c = document.getElementById("board");
-  const ctx = c.getContext("2d");
-  const cx = 180, cy = 180;
-  ctx.clearRect(0, 0, 360, 360);
-
-  const radii = [0, 165, 132, 99, 66, 33];
-  const colors = ["", "#1e293b", "#1e3a2f", "#3b2322", "#2e1065", "#7f1d1d"];
-
-  for (let r = 1; r <= 5; r++) {
-    ctx.beginPath();
-    ctx.arc(cx, cy, radii[r], 0, Math.PI * 2);
-    ctx.fillStyle = colors[r];
-    ctx.fill();
-    ctx.lineWidth = (r === state.ring) ? 3 : 1.5;
-    ctx.strokeStyle = (r === state.ring) ? "#f7c948" : "#475569";
-    ctx.stroke();
-  }
-
-  for (let i = 0; i < 8; i++) {
-    const ang = (i * Math.PI) / 4;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(ang) * 33, cy + Math.sin(ang) * 33);
-    ctx.lineTo(cx + Math.cos(ang) * 165, cy + Math.sin(ang) * 165);
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-  }
-
-  const pRadius = state.ring === 5 ? 0 : radii[state.ring] - 16;
-  const px = cx + Math.cos(-Math.PI / 4) * pRadius;
-  const py = cy + Math.sin(-Math.PI / 4) * pRadius;
-
-  ctx.beginPath();
-  ctx.arc(px, py, 9, 0, Math.PI * 2);
-  ctx.fillStyle = "#f7c948";
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = "#000";
-  ctx.stroke();
-
-  ctx.fillStyle = "#fff";
-  ctx.font = "bold 11px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText("CORE", cx, cy + 4);
 }
 </script>
 </body>
