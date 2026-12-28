@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Road to the Core — Browser Edition</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #1a2234;
+    --border: #2e3b56;
+    --gold: #f7c948;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --red: #ef4444;
+    --green: #22c55e;
+    --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    display: flex; flex-direction: column; align-items: center; padding: 14px;
+  }
+  h1 { margin: 0 0 4px 0; color: var(--gold); letter-spacing: 1px; text-transform: uppercase; font-size: 1.5rem; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+  .layout {
+    display: grid; grid-template-columns: 380px 1fr; gap: 16px;
+    max-width: 1050px; width: 100%;
+  }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px;
+  }
+  canvas {
+    width: 100%; height: auto; background: #0b0f19;
+    border-radius: 8px; border: 2px solid var(--border); display: block;
+  }
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px;
+  }
+  .stat-box {
+    background: #111726; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; text-align: center;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+  .stat-val { font-size: 1.15rem; font-weight: 700; color: var(--gold); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  button {
+    background: #27344e; color: #fff; border: 1px solid #3f5175;
+    padding: 8px 12px; border-radius: 6px; cursor: pointer; font-weight: 600;
+    font-size: 0.85rem; transition: 0.15s;
+  }
+  button:hover:not(:disabled) { background: #36486b; border-color: var(--gold); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: #b7791f; border-color: var(--gold); color: #fff; }
+  button.primary:hover:not(:disabled) { background: #d69e2e; }
+  button.danger { background: #991b1b; border-color: var(--red); }
+  .log {
+    background: #0b0f19; border: 1px solid var(--border); border-radius: 6px;
+    height: 190px; overflow-y: auto; padding: 10px; font-size: 0.83rem; line-height: 1.45;
+  }
+  .log div { margin-bottom: 4px; border-bottom: 1px solid #161e31; padding-bottom: 3px; }
+  .badge {
+    display: inline-block; padding: 2px 6px; border-radius: 4px;
+    font-size: 0.72rem; font-weight: 700; background: #2b3854; color: var(--gold);
+  }
+  .race-select { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .race-btn { text-align: left; padding: 10px; }
+  .race-btn strong { display: block; color: var(--gold); font-size: 0.95rem; }
+  .race-btn span { font-size: 0.76rem; color: var(--muted); font-weight: 400; }
+</style>
+</head>
+<body>
+
+<h1>The Road to the Core</h1>
+<div class="sub">Single-Die Streamlined Browser Edition &bull; Survive 5 Rings &bull; Slay the Boss &bull; Win The Core</div>
+
+<div id="setupScreen" class="card" style="max-width: 600px; width: 100%;">
+  <h2 style="margin-top:0; color:var(--gold);">Choose Your Race to Begin</h2>
+  <p style="font-size:0.86rem; color:var(--muted);">
+    Start at <strong>30 HP</strong>, <strong>Base ATK 3</strong>, <strong>0 DEF</strong>, and <strong>1 Focus Token</strong> per turn.
+    Roll 1 die to move (6 = Free Movement; 1&ndash;5 = Random Direction unless you spend Focus).
+  </p>
+  <div class="race-select">
+    <button class="race-btn" onclick="startGame('Golems')">
+      <strong>Golems (Anti-Tower)</strong>
+      <span>Passive: &minus;1 Tower DMG (min 1). Skill: Halve Tower DMG (1 Res). Ring 5: +2 DEF.</span>
+    </button>
+    <button class="race-btn" onclick="startGame('Elves')">
+      <strong>Elves (Pathfinder)</strong>
+      <span>Passive: Reroll movement die 1/turn. Skill: +2 Move (1 Res). Heal 15 HP once.</span>
+    </button>
+    <button class="race-btn" onclick="startGame('Orcs')">
+      <strong>Orcs (Brawler)</strong>
+      <span>Passive: +1 Resource on Harder Routes. Skill: Berserk +4 ATK (take 2 DMG).</span>
+    </button>
+    <button class="race-btn" onclick="startGame('Shadows')">
+      <strong>Shadows (Saboteur)</strong>
+      <span>Passive: 50% dodge vs Mobs. Skill: +3 Backstab DMG. Redirect Tower DMG once.</span>
+    </button>
+  </div>
+</div>
+
+<div id="gameScreen" class="layout" style="display:none;">
+  <div class="card">
+    <canvas id="board" width="360" height="360"></canvas>
+    <div style="margin-top:10px; font-size:0.8rem; color:var(--muted); display:flex; justify-content:space-between;">
+      <span>Ring Tower DMG: <strong style="color:var(--red);">1 / 2 / 4 / 7 / 10</strong></span>
+      <span>Round: <strong id="roundNum" style="color:var(--gold);">1</strong></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <div>
+        <span class="badge" id="raceBadge">Race</span>
+        <span class="badge" id="ringBadge" style="background:#3b1d2a; color:#fca5a5;">Ring 1</span>
+        <span class="badge" id="mysticalBadge" style="display:none; background:#1e3a2f; color:#86efac;">Mystical</span>
+      </div>
+      <div style="font-size:0.82rem;">Focus Token: <strong id="focusStatus" style="color:var(--blue);">READY</strong></div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-label">HP</div><div class="stat-val" id="hpVal">30/30</div></div>
+      <div class="stat-box"><div class="stat-label">Weapon</div><div class="stat-val" id="wpnVal">+0</div></div>
+      <div class="stat-box"><div class="stat-label">Armor</div><div class="stat-val" id="armVal">+0</div></div>
+      <div class="stat-box"><div class="stat-label">Resources</div><div class="stat-val" id="resVal">1</div></div>
+    </div>
+
+    <div id="enemyPanel" style="background:#111726; border:1px solid var(--border); border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.84rem;">
+      <strong>Current Zone:</strong> <span id="zoneText">Ring 1 Outer Rim — Safe Gate</span>
+    </div>
+
+    <div class="btn-row">
+      <button class="primary" id="btnMoveSafe" onclick="takeMove(false)">Roll 1 Die (Normal Path)</button>
+      <button class="primary" id="btnMoveHard" onclick="takeMove(true)">Roll 1 Die (Harder Route)</button>
+      <button id="btnFocus" onclick="toggleFocus()">Use Focus Token (Choose Path)</button>
+      <button id="btnReroll" style="display:none;" onclick="elfReroll()">Elf Passive: Reroll Die</button>
+    </div>
+
+    <div class="btn-row">
+      <button id="btnAttack" onclick="attackEnemy()" disabled>Attack Enemy (1 Die)</button>
+      <button id="btnSkill" onclick="useRaceSkill()">Use Racial Skill</button>
+      <button id="btnHeal" onclick="healPlayer()">Heal +4 HP (1 Res)</button>
+      <button id="btnUpWpn" onclick="upgradeGear('wpn')">Upgrade Wpn (1 Res)</button>
+      <button id="btnUpArm" onclick="upgradeGear('arm')">Upgrade Arm (1 Res)</button>
+      <button class="danger" id="btnEndTurn" onclick="endRound()" disabled>End Turn (Towers Fire)</button>
+    </div>
+
+    <div class="log" id="combatLog"></div>
+  </div>
+</div>
+
+<script>
+const TOWER_DMG = [0, 1, 2, 4, 7, 10];
+const RING_NAMES = ["", "Ring 1: Outer Rim", "Ring 2: The Thicket", "Ring 3: The Wall", "Ring 4: The Void", "Ring 5: The Core"];
+const MOBS = {
+  1: { name: "Lvl 1 Scout", hp: 6, maxHp: 6, dmg: 2 },
+  2: { name: "Lvl 2 Sentinel", hp: 10, maxHp: 10, dmg: 4 },
+  3: { name: "Lvl 3 Elite Guard", hp: 15, maxHp: 15, dmg: 6 },
+  4: { name: "Lvl 4 Void Stalker", hp: 20, maxHp: 20, dmg: 8 }
+};
+const BOSSES = [
+  { name: "Beast (Ring 3 Boss)", hp: 48, maxHp: 48, dmg: 8 },
+  { name: "Dragon (Ring 3 Boss)", hp: 44, maxHp: 44, dmg: 9 },
+  { name: "Hydra (Ring 3 Boss)", hp: 52, maxHp: 52, dmg: 8 },
+  { name: "Colossus (Ring 3 Boss)", hp: 56, maxHp: 56, dmg: 10 }
+];
+const MYSTICALS = ["Aegis (-3 Tower DMG)", "Scythe (+2 ATK & Steal)", "Cloak (+2 DEF)", "Totem (+2 HP on Hit)"];
+
+let state = {};
+
+function startGame(race) {
+  const boss = JSON.parse(JSON.stringify(BOSSES[Math.floor(Math.random() * BOSSES.length)]));
+  state = {
+    race, hp: 30, maxHp: 30, wpn: 0, arm: 0, res: 1,
+    ring: 1, stepInRing: 0, round: 1,
+    focusAvailable: true, focusActive: false,
+    movedThisTurn: false, lastRoll: 0, elfRerolled: false,
+    bossDefeated: false, boss, enemy: null,
+    mystical: null, bulwarkActive: false, ultimateUsed: false,
+    coreCountdown: 3, gameOver: false
+  };
+  document.getElementById("setupScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "grid";
+  document.getElementById("combatLog").innerHTML = "";
+  log(`You entered Gate 1 as <strong>${race}</strong>! Defeat a Ring 3 Boss to unlock Ring 4 &amp; The Core.`);
+  updateUI();
+}
+
+function log(msg) {
+  const el = document.getElementById("combatLog");
+  el.innerHTML = `<div>${msg}</div>` + el.innerHTML;
+}
+
+function rollDie() { return Math.floor(Math.random() * 6) + 1; }
+
+function toggleFocus() {
+  if (!state.focusAvailable || state.movedThisTurn) return;
+  state.focusActive = !state.focusActive;
+  log(state.focusActive ? "Focus Token primed: your next roll moves freely inward!" : "Focus Token unprimed.");
+  updateUI();
+}
+
+function elfReroll() {
+  if (state.race !== "Elves" || state.elfRerolled || !state.movedThisTurn) return;
+  state.elfRerolled = true;
+  log("<strong>Elf Agile Passive:</strong> Rerolling movement die...");
+  state.movedThisTurn = false;
+  takeMove(false, true);
+}
+
+function takeMove(hardRoute, isReroll = false) {
+  if (state.movedThisTurn || state.enemy || state.gameOver) return;
+  const r = rollDie();
+  state.lastRoll = r;
+  state.movedThisTurn = true;
+  if (state.focusActive) { state.focusAvailable = false; state.focusActive = false; }
+
+  const freeMove = (r === 6) || !state.focusAvailable && !isReroll && state.lastRoll === 6 || r >= 3;
+  log(`Rolled <strong>${r}</strong> on 1 die${r === 6 ? " (Free Movement!)" : ""}.`);
+
+  if (state.ring < 3) {
+    state.stepInRing += (r >= 4 ? 2 : 1);
+    if (state.stepInRing >= 2) {
+      state.ring++;
+      state.stepInRing = 0;
+      log(`Advanced inward to <strong>${RING_NAMES[state.ring]}</strong>!`);
+    }
+  } else if (state.ring === 3) {
+    if (!state.bossDefeated) {
+      state.enemy = state.boss;
+      log(`<strong>BOSS ENCOUNTER!</strong> You and an AI ally engage <strong>${state.boss.name}</strong> (${state.boss.hp} HP)!`);
+    } else {
+      state.ring = 4;
+      log("Quadrant unlocked! You sprinted into <strong>Ring 4: The Void</strong>!");
+    }
+  } else if (state.ring === 4) {
+    if (r >= 3) {
+      state.ring = 5;
+      state.enemy = { name: "Core Champion (Final PvP Rival)", hp: 28, maxHp: 28, dmg: 7, isPvp: true };
+      log("<strong>YOU REACHED RING 5: THE CORE!</strong> Final 1v1 PvP Duel begins!");
+    } else {
+      log("Stalled in Ring 4! Survive the Void Stalker and deadly Towers!");
+    }
+  }
+
+  if (!state.enemy && state.ring <= 4) {
+    const mob = JSON.parse(JSON.stringify(MOBS[state.ring]));
+    if (hardRoute) { mob.hp += 3; mob.dmg += 1; mob.hard = true; }
+    state.enemy = mob;
+    log(`Encountered <strong>${mob.name}${hardRoute ? " [Harder Route]" : ""}</strong> (${mob.hp} HP, ${mob.dmg} DMG)!`);
+  }
+  updateUI();
+}
+
+function attackEnemy() {
+  if (!state.enemy || state.gameOver) return;
+  const d = rollDie();
+  let mod = d === 1 ? -1 : (d === 5 ? 1 : (d === 6 ? 2 : 0));
+  let atk = 3 + (state.wpn * 2) + mod;
+  if (state.mystical && state.mystical.startsWith("Scythe")) atk += 2;
+  if (state.race === "Shadows" && state.enemy.hp === state.enemy.maxHp) {
+    atk += 3; log("<strong>Shadow Backstab:</strong> +3 DMG!");
+  }
+  atk = Math.max(1, atk);
+
+  state.enemy.hp -= atk;
+  log(`Combat Die: <strong>${d}</strong> &rarr; You dealt <strong>${atk} DMG</strong> to ${state.enemy.name}!`);
+
+  if (state.mystical && state.mystical.startsWith("Totem")) {
+    state.hp = Math.min(state.maxHp, state.hp + 2);
+    log("<strong>Totem:</strong> Healed +2 HP!");
+  }
+
+  if (state.enemy.isBoss || state.enemy === state.boss) {
+    const allyDmg = 5 + rollDie();
+    state.enemy.hp -= allyDmg;
+    log(`Your AI Ally strikes ${state.enemy.name} for <strong>${allyDmg} DMG</strong>!`);
+  }
+
+  if (state.enemy.hp <= 0) {
+    const defeated = state.enemy;
+    state.enemy = null;
+    if (defeated === state.boss) {
+      state.bossDefeated = true;
+      state.hp = Math.min(state.maxHp, state.hp + 8);
+      state.mystical = MYSTICALS[Math.floor(Math.random() * MYSTICALS.length)];
+      log(`<strong>BOSS DEFEATED!</strong> Quadrant Towers disabled, healed <strong>+8 HP</strong>, and claimed Mystical Item: <strong>${state.mystical}</strong>!`);
+    } else if (defeated.isPvp) {
+      state.gameOver = true;
+      log("<strong style='color:var(--gold); font-size:1rem;'>VICTORY! You are the last survivor in The Core!</strong>");
+    } else {
+      let gain = defeated.hard ? 2 : 1;
+      if (state.race === "Orcs" && defeated.hard) gain += 1;
+      state.res += gain;
+      log(`Defeated ${defeated.name}! Gained <strong>+${gain} Resource(s)</strong>.`);
+    }
+  } else {
+    let eDmg = state.enemy.dmg;
+    if (state.enemy === state.boss) eDmg = Math.ceil(eDmg / 2);
+    let def = state.arm * 2;
+    if (state.mystical && state.mystical.startsWith("Cloak")) def += 2;
+    if (state.race === "Golems" && state.ring === 5) def += 2;
+    if (state.race === "Shadows" && !state.enemy.isPvp && state.enemy !== state.boss && rollDie() <= 3) {
+      log("<strong>Shadow Stealth:</strong> Dodged Mob counter-attack!");
+    } else {
+      const taken = Math.max(1, eDmg - def);
+      state.hp -= taken;
+      log(`${state.enemy.name} counter-attacks for <strong>${taken} DMG</strong>!`);
+    }
+  }
+  checkDeath();
+  updateUI();
+}
+
+function useRaceSkill() {
+  if (state.gameOver) return;
+  if (state.race === "Golems" && state.res >= 1 && !state.bulwarkActive) {
+    state.res--; state.bulwarkActive = true;
+    log("<strong>Golem Bulwark:</strong> Halved Tower damage this round!");
+  } else if (state.race === "Elves" && !state.ultimateUsed && state.ring <= 4) {
+    state.ultimateUsed = true; state.hp = Math.min(state.maxHp, state.hp + 15);
+    log("<strong>Elf Nature's Grace:</strong> Restored +15 HP!");
+  } else if (state.race === "Orcs" && state.enemy) {
+    state.hp -= 2; state.enemy.hp -= 7;
+    log("<strong>Orc Berserk:</strong> Dealt 7 heavy DMG (took 2 self-DMG)!");
+    if (state.enemy.hp <= 0) attackEnemy();
+  } else if (state.race === "Shadows" && !state.ultimateUsed && state.ring <= 4) {
+    state.ultimateUsed = true; state.bulwarkActive = true;
+    log("<strong>Shadow Sabotage:</strong> Redirected this round's Tower damage to a rival!");
+  } else {
+    log("Skill unavailable right now (check resource/target/once-per-game limit).");
+  }
+  checkDeath();
+  updateUI();
+}
+
+function healPlayer() {
+  if (state.res < 1 || state.hp >= state.maxHp || state.gameOver) return;
+  state.res--;
+  state.hp = Math.min(state.maxHp, state.hp + 4);
+  log("Spent 1 Resource to heal <strong>+4 HP</strong>.");
+  updateUI();
+}
+
+function upgradeGear(type) {
+  if (state.res < 1 || state.gameOver) return;
+  if (type === "wpn" && state.wpn < 3) {
+    state.res--; state.wpn++;
+    log(`Upgraded Weapon to <strong>Tier +${state.wpn} (+${state.wpn * 2} ATK)</strong>!`);
+  } else if (type === "arm" && state.arm < 3) {
+    state.res--; state.arm++;
+    log(`Upgraded Armor to <strong>Tier +${state.arm} (-${state.arm * 2} DMG)</strong>!`);
+  }
+  updateUI();
+}
+
+function endRound() {
+  if (state.gameOver) return;
+  let tDmg = TOWER_DMG[state.ring];
+  if (state.ring === 3 && state.bossDefeated) tDmg = 0;
+  if (tDmg > 0) {
+    const armRed = Math.min(4, state.arm * 2);
+    tDmg = Math.max(1, tDmg - armRed);
+    if (state.race === "Golems") tDmg = Math.max(1, tDmg - 1);
+    if (state.mystical && state.mystical.startsWith("Aegis")) {
+      tDmg = state.ring <= 4 ? Math.max(0, tDmg - 3) : 7;
+    }
+    if (state.bulwarkActive) tDmg = state.race === "Shadows" ? 0 : Math.floor(tDmg / 2);
+    state.hp -= tDmg;
+    log(`<strong>End of Round ${state.round}:</strong> ${RING_NAMES[state.ring]} Towers fire for <strong>${tDmg} DMG</strong>!`);
+  } else {
+    log(`<strong>End of Round ${state.round}:</strong> Quadrant Towers are disabled (0 DMG)!`);
+  }
+
+  state.round++;
+  state.movedThisTurn = false;
+  state.elfRerolled = false;
+  state.focusAvailable = true;
+  state.focusActive = false;
+  state.bulwarkActive = false;
+  checkDeath();
+  updateUI();
+}
+
+function checkDeath() {
+  if (state.hp <= 0 && !state.gameOver) {
+    state.hp = 0;
+    state.gameOver = true;
+    log("<strong style='color:var(--red); font-size:1rem;'>ELIMINATED! Your HP dropped to 0. Click any race above or refresh to play again.</strong>");
+  }
+}
+
+function updateUI() {
+  document.getElementById("roundNum").textContent = state.round;
+  document.getElementById("raceBadge").textContent = state.race;
+  document.getElementById("ringBadge").textContent = RING_NAMES[state.ring];
+  document.getElementById("hpVal").textContent = `${state.hp}/${state.maxHp}`;
+  document.getElementById("wpnVal").textContent = `+${state.wpn} (+${state.wpn*2})`;
+  document.getElementById("armVal").textContent = `+${state.arm} (-${state.arm*2})`;
+  document.getElementById("resVal").textContent = state.res;
+  document.getElementById("focusStatus").textContent = state.focusActive ? "PRIMED" : (state.focusAvailable ? "READY" : "USED");
+
+  if (state.mystical) {
+    const mb = document.getElementById("mysticalBadge");
+    mb.style.display = "inline-block";
+    mb.textContent = state.mystical;
+  }
+
+  document.getElementById("zoneText").textContent = state.enemy
+    ? `${state.enemy.name} — HP: ${state.enemy.hp}/${state.enemy.maxHp} | DMG: ${state.enemy.dmg}`
+    : `${RING_NAMES[state.ring]} — Clear (Ready to End Turn or Upgrade)`;
+
+  document.getElementById("btnMoveSafe").disabled = state.movedThisTurn || !!state.enemy || state.gameOver;
+  document.getElementById("btnMoveHard").disabled = state.movedThisTurn || !!state.enemy || state.gameOver;
+  document.getElementById("btnFocus").disabled = !state.focusAvailable || state.movedThisTurn || state.gameOver;
+  document.getElementById("btnReroll").style.display = (state.race === "Elves" && state.movedThisTurn && !state.elfRerolled) ? "inline-block" : "none";
+  document.getElementById("btnAttack").disabled = !state.enemy || state.gameOver;
+  document.getElementById("btnHeal").disabled = state.res < 1 || state.hp >= state.maxHp || state.gameOver;
+  document.getElementById("btnUpWpn").disabled = state.res < 1 || state.wpn >= 3 || state.gameOver;
+  document.getElementById("btnUpArm").disabled = state.res < 1 || state.arm >= 3 || state.gameOver;
+  document.getElementById("btnEndTurn").disabled = !state.movedThisTurn || !!state.enemy || state.gameOver;
+
+  drawBoard();
+}
+
+function drawBoard() {
+  const c = document.getElementById("board");
+  const ctx = c.getContext("2d");
+  const cx = 180, cy = 180;
+  ctx.clearRect(0, 0, 360, 360);
+
+  const radii = [0, 165, 132, 99, 66, 33];
+  const colors = ["", "#1e293b", "#1e3a2f", "#3b2322", "#2e1065", "#7f1d1d"];
+
+  for (let r = 1; r <= 5; r++) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, radii[r], 0, Math.PI * 2);
+    ctx.fillStyle = colors[r];
+    ctx.fill();
+    ctx.lineWidth = (r === state.ring) ? 3 : 1.5;
+    ctx.strokeStyle = (r === state.ring) ? "#f7c948" : "#475569";
+    ctx.stroke();
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const ang = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(ang) * 33, cy + Math.sin(ang) * 33);
+    ctx.lineTo(cx + Math.cos(ang) * 165, cy + Math.sin(ang) * 165);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  const pRadius = state.ring === 5 ? 0 : radii[state.ring] - 16;
+  const px = cx + Math.cos(-Math.PI / 4) * pRadius;
+  const py = cy + Math.sin(-Math.PI / 4) * pRadius;
+
+  ctx.beginPath();
+  ctx.arc(px, py, 9, 0, Math.PI * 2);
+  ctx.fillStyle = "#f7c948";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#000";
+  ctx.stroke();
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("CORE", cx, cy + 4);
+}
+</script>
+</body>
+</html>
